@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m pip install --target "$RUNNER_TEMP/pdf-reader" pypdf
+      - run: echo "PYTHONPATH=$RUNNER_TEMP/pdf-reader" >> "$GITHUB_ENV"
       - run: python3 -m unittest discover -s tests
       - run: bash -n skills/thesis-clean/scripts/audit.sh
       - run: shellcheck skills/thesis-clean/scripts/audit.sh

@@ -1,0 +1,13 @@
+{
+  "name": "thesis-clean",
+  "version": "1.1.0",
+  "description": "Review AI tooling artifacts in a project and remove approved items.",
+  "author": { "name": "roe-rho" },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Thesis Clean",
+    "shortDescription": "Review and clean a submission folder",
+    "category": "Productivity",
+    "defaultPrompt": ["Audit this project and ask which findings to remove."]
+  }
+}
