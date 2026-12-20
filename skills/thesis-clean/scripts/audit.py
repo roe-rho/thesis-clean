@@ -17,8 +17,11 @@ HELPERS = (".claude", "claude.md", "claude.local.md", "agents.md", "gemini.md",
            "copilot-instructions.md", "*.instructions.md", ".codex", ".clinerules",
            ".continue", ".roo", ".roomodes", ".cline", ".gemini", ".opencode",
            ".windsurf*", ".github-copilot*", ".kiro", ".amazonq", ".tabnine")
-CLUTTER = (".ds_store", "thumbs.db", "__pycache__", ".ipynb_checkpoints",
-           "*.aux", "*.synctex.gz", "*.fdb_latexmk", "*.fls", "*.pyc")
+CLUTTER = (".ds_store", "thumbs.db", "*.aux", "*.synctex.gz", "*.fdb_latexmk", "*.fls", "*.pyc")
+
+
+def clutter_file(path):
+    return any(fnmatch.fnmatchcase(path.name.lower(), pattern) for pattern in CLUTTER)
 TERMS = (r"claude|anthropic|chat[ -]?gpt|open[ -]?ai|codex|gpt([ ._-]?[0-9][a-z0-9.-]*)?"
          r"|copilot|cursor|gemini|bard|windsurf|codeium|aider|cline|roo[ -]?code|deepseek"
          r"|perplexity|ollama|llama|mistral|qwen|grok|tabnine|midjourney|dall[ -]?e"
@@ -89,7 +92,7 @@ def scan_document(path, rel):
         report("review", path=rel, reason=type(error).__name__)
 
 
-def inventory(root):
+def inventory(root, disclosure):
     for folder, dirs, files in os.walk(root, onerror=fail):
         dirs.sort()
         files.sort()
@@ -101,20 +104,25 @@ def inventory(root):
                 if name in dirs:
                     dirs.remove(name)
                 continue
-            if MENTION.search(os.fsencode(name)):
+            if disclosure and MENTION.search(os.fsencode(name)):
                 report("name", path=rel)
-            for kind, patterns in (("helper", HELPERS), ("clutter", CLUTTER)):
-                if any(fnmatch.fnmatchcase(lower, pattern) for pattern in patterns):
-                    report(kind, path=rel)
+            if disclosure and any(fnmatch.fnmatchcase(lower, pattern) for pattern in HELPERS):
+                report("helper", path=rel)
             if is_link(path):
                 report("link-skipped", path=rel)
                 if name in dirs:
                     dirs.remove(name)
                 continue
             if name in dirs:
+                if lower in {".vscode", ".idea", ".ipynb_checkpoints"}:
+                    report("packaging-review", path=rel)
                 if (path / ".git").exists():
                     report("nested-repo-skipped", path=rel)
                     dirs.remove(name)
+                continue
+            if path.is_file() and clutter_file(path):
+                report("clutter", path=rel)
+            if not disclosure:
                 continue
             if path.suffix.lower() in OFFICE | {".pdf"} and path.is_file():
                 scan_document(path, rel)
@@ -134,14 +142,14 @@ def inventory(root):
                         matches(line.encode() if isinstance(line, str) else line, path=rel, line=number)
 
 
-def audit(root):
+def audit(root, disclosure):
     os.chdir(root)
     root = Path.cwd()
     has_git = (root / ".git").exists()
-    if not has_git:
+    if disclosure and not has_git:
         report("scope", message="Folder scan without Git history. For Git mode run at the repository root.")
-    inventory(root)
-    if not has_git:
+    inventory(root, disclosure)
+    if not disclosure or not has_git:
         return
     if git("rev-parse", "--is-shallow-repository").strip() == b"true":
         report("scope", message="Shallow clone: only local history is available.")
@@ -174,8 +182,10 @@ def audit(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", nargs="?", default=".")
+    parser.add_argument("--disclosure-review", action="store_true", help="Include read-only AI usage leads")
+    args = parser.parse_args()
     try:
-        audit(parser.parse_args().folder)
+        audit(args.folder, args.disclosure_review)
     except (OSError, subprocess.CalledProcessError) as error:
         print(f"Incomplete audit: {error}", file=sys.stderr)
         sys.exit(2)

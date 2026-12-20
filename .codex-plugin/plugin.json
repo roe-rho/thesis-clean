@@ -1,7 +1,7 @@
 {
   "name": "thesis-clean",
-  "version": "1.1.0",
-  "description": "Review AI tooling artifacts in a project and remove approved items.",
+  "version": "1.2.0",
+  "description": "Review generated build clutter and prepare a thesis submission ZIP.",
   "author": { "name": "roe-rho" },
   "skills": "./skills/",
   "interface": {

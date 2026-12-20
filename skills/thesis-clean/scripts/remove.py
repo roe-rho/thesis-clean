@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-from audit import is_link
+from audit import clutter_file, is_link
 
 
 def digest(path):
@@ -35,6 +35,8 @@ def checked(root, name):
             raise ValueError(f"Linked path or nested repository: {name!r}")
     if not path.is_file():
         raise ValueError(f"Expected a regular file: {name!r}")
+    if not clutter_file(path):
+        raise ValueError(f"Only recognized generated clutter is eligible for removal: {name!r}")
     return path
 
 

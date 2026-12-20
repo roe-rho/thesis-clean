@@ -16,8 +16,8 @@ class AuditTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
 
-    def scan(self):
-        output = subprocess.check_output([sys.executable, AUDIT, self.root])
+    def scan(self, *options):
+        output = subprocess.check_output([sys.executable, AUDIT, self.root, *options])
         records = [json.loads(line) for line in output.splitlines()]
         self.assertEqual(records.pop(), {"kind": "complete"})
         return records
@@ -31,14 +31,15 @@ class AuditTest(unittest.TestCase):
         (deep / "AGENTS.md").write_text("OpenAI")
         (deep / "build.aux").touch()
         (deep / "binary").write_bytes(b"\0Claude")
-        self.assertCountEqual([row["kind"] for row in self.scan()],
+        self.assertEqual(self.scan(), [{"kind": "clutter", "path": "a/b/c/d/e/build.aux"}])
+        self.assertCountEqual([row["kind"] for row in self.scan("--disclosure-review")],
                               ["scope", "mention", "helper", "clutter", "review"])
 
     def test_document(self):
         with zipfile.ZipFile(self.root / "paper.docx", "w") as archive:
             archive.writestr("word/comments.xml", "<p><t>Chat</t><t>GPT</t></p>")
         self.assertIn({"kind": "mention", "path": "paper.docx", "member": "word/comments.xml",
-                       "term": "ChatGPT"}, self.scan())
+                       "term": "ChatGPT"}, self.scan("--disclosure-review"))
 
     @unittest.skipUnless(importlib.util.find_spec("pypdf"), "optional pypdf")
     def test_pdf_metadata_and_image_only_review(self):
@@ -48,7 +49,7 @@ class AuditTest(unittest.TestCase):
         writer.add_metadata({"/Creator": "OpenAI"})
         with (self.root / "paper.pdf").open("wb") as stream:
             writer.write(stream)
-        rows = self.scan()
+        rows = self.scan("--disclosure-review")
         self.assertIn({"kind": "mention", "path": "paper.pdf", "metadata": "/Creator",
                        "term": "OpenAI"}, rows)
         self.assertTrue(any(r.get("page") == 1 and r["kind"] == "review" for r in rows))
@@ -56,11 +57,13 @@ class AuditTest(unittest.TestCase):
     def test_removal_requires_current_review_and_preserves_backup(self):
         project = self.root / "project"
         project.mkdir()
-        selected = project / "AGENTS.md"
+        selected = project / "draft.aux"
         selected.write_text("original")
         keep = project / "paper.tex"
         keep.write_text("keep")
         command = [sys.executable, AUDIT.with_name("remove.py"), "--root", project]
+        refused = subprocess.run(command + ["--", keep.name], capture_output=True)
+        self.assertNotEqual(refused.returncode, 0)
         def preview():
             return json.loads(subprocess.check_output(command + ["--", selected.name]))["plan"]
         token = preview()
@@ -87,7 +90,8 @@ class AuditTest(unittest.TestCase):
         (self.root / "notes").write_text("updated\nChatGPT\n")
         (self.root / "untracked").write_text("Copilot")
         before = self.git("status", "--porcelain")
-        rows = self.scan()
+        self.assertEqual(self.scan(), [])
+        rows = self.scan("--disclosure-review")
         self.assertCountEqual([r["kind"] for r in rows],
                               ["mention", "mention", "co-author", "branch", "index-mention",
                                "history-diff", "commit-metadata"])

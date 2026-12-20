@@ -1,6 +1,6 @@
 {
   "name": "thesis-clean",
   "author": { "name": "roe-rho" },
-  "version": "1.1.0",
-  "description": "Audit thesis working files and Git metadata before packaging a submission."
+  "version": "1.2.0",
+  "description": "Review generated build clutter and prepare a thesis submission ZIP."
 }

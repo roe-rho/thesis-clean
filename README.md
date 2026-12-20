@@ -1,6 +1,18 @@
 # thesis-clean
 
-Prepare a thesis submission from a working folder or Git repository. This Codex and Claude Code plugin starts with a read-only audit, shows the files and references that need review, and asks which changes to make. Keep citations, contributor credits, and any disclosures required by your institution.
+Review generated build clutter before submitting a thesis. The plugin preserves AI-use disclosures, citations, contributor credit and Git history.
+
+## Review and remove
+
+1. Open your project and ask Thesis Clean to review submission clutter. The default scan looks for OS metadata, Python bytecode and LaTeX intermediates. It also identifies editor settings and notebook checkpoints for ZIP review.
+2. Review the numbered list and choose which generated files to remove. A filename match alone does not establish that a file is disposable.
+3. The plugin checks the approved file hashes, backs up the files outside the project, removes them and scans again. It reports the backup location.
+
+Ask for a submission ZIP if needed. Review its manifest, including the declaration and any required untracked assets. The source repository retains its history and co-author trailers.
+
+## Optional AI-use declaration review
+
+Ask for a disclosure review when preparing your declaration. This read-only scan can surface tool references in working files, Office documents, PDF text and metadata (with optional `pypdf`), and local commits. Its findings are leads to check against your own records. An AI thesis can mention Qwen or Ollama throughout without using either tool to write it. Confirm the applicable declaration requirements with your supervisor.
 
 ## Install in Codex
 
@@ -9,7 +21,7 @@ codex plugin marketplace add roe-rho/thesis-clean
 codex plugin add thesis-clean@thesis-clean
 ```
 
-Start a new chat in the project and invoke the Thesis Clean plugin. Ask it to review the project and show what it would remove. Choose items from the numbered plan. After your reply it backs up and applies the approved changes, then scans again. Packaging is optional.
+Open a new project chat and ask Thesis Clean to review build clutter.
 
 ## Install in Claude Code
 
@@ -18,30 +30,15 @@ Start a new chat in the project and invoke the Thesis Clean plugin. Ask it to re
 /plugin install thesis-clean@thesis-clean
 ```
 
-Open your thesis folder and run `/thesis-clean:thesis-clean`. If you installed the skill folder directly in your personal skills directory, use `/thesis-clean`. The plugin requires Bash (Git Bash on Windows) and Python 3.8+. Git projects also require Git. History rewriting additionally uses `git-filter-repo`.
+Run `/thesis-clean:thesis-clean` in the project.
 
-## Review and package
+## Run a read-only audit directly
 
-The scanner lists helper files, OS and build clutter, matching text locations, co-author trailers, and branch names. It scans at every directory depth. A database cursor, a literature citation, or an acknowledgement may be a legitimate match. The skill shows a plan and asks for approval before backing up and applying edits.
+With Python 3.8 or later, from the plugin checkout:
 
-| Output | What you receive |
-| --- | --- |
-| ZIP | A reviewed snapshot, with approved working edits and additional assets when requested. |
-| Fresh repository | The reviewed files in a new repository with one root commit. |
-| Rewritten history | A separate copy with selected historical paths or trailer entries removed. Commit IDs can change. |
-
-## Run the scanner on its own
-
-From this checkout, supply the directory you want to inspect. Quoted paths support spaces.
-
-```bash
-bash skills/thesis-clean/scripts/audit.sh "/path/to/thesis"
+```sh
+python skills/thesis-clean/scripts/audit.py "/path/to/thesis"
+python skills/thesis-clean/scripts/audit.py --disclosure-review "/path/to/thesis"
 ```
 
-Each output line is a JSON record. Text findings include the path, line number and matched keyword. Exit code zero and a final `complete` record indicate the scanner finished, including when findings exist. Errors return a nonzero status.
-
-Both modes scan filenames and regular text files, including hidden, ignored and untracked files. Recognized terms include ChatGPT, OpenAI, Codex, Claude, Copilot, Gemini, DeepSeek and other model and tool names. At the Git root the audit also checks local commit messages, author fields, branches, trailers and historical text diffs.
-
-Office and OpenDocument XML parts are inspected for text, comments and properties. PDF text and standard metadata are inspected when the optional Python package `pypdf` is installed. There is no OCR. Review records identify skipped links, binaries, unreadable documents and empty PDF text layers. Embedded objects, remote accounts or chats, and unmarked AI-assisted writing require separate review.
-
-For selected whole files, the bundled `remove.py` prints a preview by default. After approval, the plugin applies the matching plan, saves a verified sibling backup and reports each removal. Inline and document changes are applied by the host agent using the reviewed edits.
+The scanner emits JSON lines and ends a successful run with a `complete` record. The optional Git review uses Git when run at the repository root.
