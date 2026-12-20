@@ -1,0 +1,6 @@
+{
+  "name": "thesis-clean",
+  "author": { "name": "roe-rho" },
+  "version": "1.0.0",
+  "description": "Audit thesis working files and Git metadata before packaging a submission."
+}

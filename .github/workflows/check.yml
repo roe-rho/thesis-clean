@@ -1,0 +1,15 @@
+name: Check skill
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests
+      - run: bash -n skills/thesis-clean/scripts/audit.sh
+      - run: shellcheck skills/thesis-clean/scripts/audit.sh
+      - run: npx --yes @anthropic-ai/claude-code@2.1.353 plugin validate .
+      - run: bash skills/thesis-clean/scripts/audit.sh .
+      - run: python3 -m json.tool .claude-plugin/marketplace.json && python3 -m json.tool .claude-plugin/plugin.json

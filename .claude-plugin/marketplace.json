@@ -1,0 +1,6 @@
+{
+  "name": "thesis-clean",
+  "metadata": { "description": "Tools for preparing a reviewed thesis submission." },
+  "owner": { "name": "roe-rho" },
+  "plugins": [{ "name": "thesis-clean", "source": "./", "description": "Review and package a thesis submission." }]
+}
